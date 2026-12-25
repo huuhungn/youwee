@@ -7,6 +7,9 @@ và dự án tuân theo [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Sửa lỗi
+- **Hộp thoại xác nhận không chặn được gì** - Khi xóa bộ sưu tập, hoặc khi một liên kết bên ngoài đòi tải ngay, Youwee làm luôn mà không chờ bạn trả lời. Nay cả hai đều chờ, và nếu không hiện được hộp thoại thì coi như Hủy.
+
 ## [0.20.1-custom.20] - 2026-11-18
 
 ### Sửa lỗi

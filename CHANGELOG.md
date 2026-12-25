@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Confirmation prompts did not stop anything** - Deleting a collection, or an external link that asks to start downloading at once, went ahead without waiting for your answer. Both now wait, and a prompt that cannot be shown counts as Cancel.
+
 ## [0.20.1-custom.20] - 2026-11-18
 
 ### Fixed
