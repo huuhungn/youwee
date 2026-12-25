@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useHistory } from '@/contexts/HistoryContext';
+import { confirmAction } from '@/lib/confirm-action';
 import { cn } from '@/lib/utils';
 
 interface CollectionManagerDialogProps {
@@ -62,7 +63,7 @@ export function CollectionManagerDialog({ open, onOpenChange }: CollectionManage
   };
 
   const handleDelete = async (collectionId: string, name: string) => {
-    if (!confirm(t('library.collections.deleteConfirm', { name }))) return;
+    if (!(await confirmAction(t('library.collections.deleteConfirm', { name })))) return;
     setSubmitting(true);
     setError(null);
     try {

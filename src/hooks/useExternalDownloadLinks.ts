@@ -5,6 +5,7 @@ import { type MutableRefObject, useCallback, useEffect, useRef } from 'react';
 import type { Page } from '@/components/layout';
 import { useDownload } from '@/contexts/DownloadContext';
 import { useUniversal } from '@/contexts/UniversalContext';
+import { confirmAction } from '@/lib/confirm-action';
 import {
   type ExternalLinkAction,
   type ExternalLinkTarget,
@@ -229,13 +230,13 @@ export function useExternalDownloadLinks(
           const sourceLabel = isTrustedExternalSource(request.source)
             ? request.source
             : 'unknown source';
-          const confirmed = window.confirm(
+          const confirmed = await confirmAction(
             `External request from ${sourceLabel} wants to start downloading immediately for ${host}.\n\nPress OK to start now, or Cancel to only add this item to queue.`,
           );
           if (!confirmed) {
             allowAutoStart = false;
           } else {
-            externalApprovalCacheRef.current.set(approvalKey, now + 30_000);
+            externalApprovalCacheRef.current.set(approvalKey, Date.now() + 30_000);
           }
         }
       }
