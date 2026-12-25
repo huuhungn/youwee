@@ -63,10 +63,10 @@ export function CollectionManagerDialog({ open, onOpenChange }: CollectionManage
   };
 
   const handleDelete = async (collectionId: string, name: string) => {
-    if (!(await confirmAction(t('library.collections.deleteConfirm', { name })))) return;
     setSubmitting(true);
     setError(null);
     try {
+      if (!(await confirmAction(t('library.collections.deleteConfirm', { name })))) return;
       await deleteCollection(collectionId);
       if (editingId === collectionId) {
         resetEditor();

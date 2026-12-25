@@ -5,7 +5,7 @@ import { type MutableRefObject, useCallback, useEffect, useRef } from 'react';
 import type { Page } from '@/components/layout';
 import { useDownload } from '@/contexts/DownloadContext';
 import { useUniversal } from '@/contexts/UniversalContext';
-import { confirmAction } from '@/lib/confirm-action';
+import { createApprovalGate } from '@/lib/confirm-action';
 import {
   type ExternalLinkAction,
   type ExternalLinkTarget,
@@ -181,7 +181,7 @@ export function useExternalDownloadLinks(
   const universalRef = useRef(universal);
   const externalDedupRef = useRef<Map<string, number>>(new Map());
   const externalRequestRateRef = useRef<number[]>([]);
-  const externalApprovalCacheRef = useRef<Map<string, number>>(new Map());
+  const askApprovalRef = useRef(createApprovalGate());
 
   downloadRef.current = download;
   universalRef.current = universal;
@@ -225,20 +225,13 @@ export function useExternalDownloadLinks(
           }
         })();
         const approvalKey = `${host}:${request.source ?? 'unknown'}`;
-        const approvedUntil = externalApprovalCacheRef.current.get(approvalKey) ?? 0;
-        if (approvedUntil <= now) {
-          const sourceLabel = isTrustedExternalSource(request.source)
-            ? request.source
-            : 'unknown source';
-          const confirmed = await confirmAction(
-            `External request from ${sourceLabel} wants to start downloading immediately for ${host}.\n\nPress OK to start now, or Cancel to only add this item to queue.`,
-          );
-          if (!confirmed) {
-            allowAutoStart = false;
-          } else {
-            externalApprovalCacheRef.current.set(approvalKey, Date.now() + 30_000);
-          }
-        }
+        const sourceLabel = isTrustedExternalSource(request.source)
+          ? request.source
+          : 'unknown source';
+        allowAutoStart = await askApprovalRef.current(
+          approvalKey,
+          `External request from ${sourceLabel} wants to start downloading immediately for ${host}.\n\nPress OK to start now, or Cancel to only add this item to queue.`,
+        );
       }
 
       const routeTarget =

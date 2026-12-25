@@ -90,6 +90,8 @@ fn show_main_window(app_handle: &tauri::AppHandle) {
             let _ = app_handle.set_activation_policy(tauri::ActivationPolicy::Regular);
         }
         let _ = window.show();
+        // set_focus does nothing on a minimized window, which would hide a prompt that waits for an answer.
+        let _ = window.unminimize();
         let _ = window.set_focus();
     }
 }

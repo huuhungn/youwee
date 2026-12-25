@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { Glob } from 'bun';
-import { confirmAction } from '@/lib/confirm-action';
+import { confirmAction, createApprovalGate } from '@/lib/confirm-action';
 
 const root = globalThis as { window?: unknown };
 const originalWindow = root.window;
@@ -30,11 +30,54 @@ test('a dialog that cannot be shown counts as no', async () => {
   expect(await confirmAction('Delete?')).toBe(false);
 });
 
+test('links from one site that arrive together need one answer, others wait for their turn', async () => {
+  const asked: string[] = [];
+  const answers: Array<(yes: boolean) => void> = [];
+  let time = 1000;
+  const approve = createApprovalGate(
+    (message) => {
+      asked.push(message);
+      return new Promise((resolve) => answers.push(resolve));
+    },
+    () => time,
+  );
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  const results = [approve('a', 'a1'), approve('a', 'a2'), approve('b', 'b1')];
+  await settle();
+  expect(asked).toEqual(['a1']);
+
+  time += 60_000; // a slow answer still counts from the moment it is given
+  answers[0](true);
+  await settle();
+  expect(asked).toEqual(['a1', 'b1']);
+  answers[1](false);
+  expect(await Promise.all(results)).toEqual([true, true, false]);
+
+  time += 30_000;
+  const later = approve('a', 'a3');
+  await settle();
+  expect(asked).toEqual(['a1', 'b1', 'a3']);
+  answers[2](false);
+  expect(await later).toBe(false);
+
+  const afterRefusal = approve('a', 'a4'); // a refusal is not remembered as an approval
+  await settle();
+  expect(asked).toEqual(['a1', 'b1', 'a3', 'a4']);
+  answers[3](true);
+  expect(await afterRefusal).toBe(true);
+});
+
 test('no code uses the browser prompts, which do not block inside Tauri', async () => {
   const found: string[] = [];
   for await (const file of new Glob('src/**/*.{ts,tsx}').scan('.')) {
+    if (/confirm-action\.ts$/.test(file)) continue;
     const code = (await Bun.file(file).text()).replace(/\/\*[\s\S]*?\*\//g, '');
-    if (/window\.(confirm|alert|prompt)\(|(?<![.\w])(confirm|alert)\((?!message, \{)/.test(code)) {
+    if (
+      /(window|globalThis)\??\.(confirm|alert|prompt)\(|(?<![.\w])(confirm|alert|prompt)\(/.test(
+        code,
+      )
+    ) {
       found.push(file);
     }
   }
